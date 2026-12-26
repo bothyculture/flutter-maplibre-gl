@@ -16,6 +16,8 @@ import android.graphics.PointF;
 import android.graphics.RectF;
 import android.location.Location;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.DisplayMetrics;
 import android.util.Log;
 import android.util.Pair;
@@ -3083,14 +3085,28 @@ final class MapLibreMapController
           result.error("MAP_NOT_READY", "Map is not ready", null);
           break;
         }
+        Map<String, Object> snapshotArgs = (Map<String, Object>) call.arguments;
+        Integer width = snapshotArgs != null ? (Integer) snapshotArgs.get("width") : null;
+        Integer height = snapshotArgs != null ? (Integer) snapshotArgs.get("height") : null;
+
+        if (width == null && height == null) {
+          // No size given: capture the live map exactly as it is drawn,
+          // including the sources and layers added at runtime. An offscreen
+          // MapSnapshotter renders only the style URL and leaves them out.
+          mapLibreMap.snapshot(bitmap -> new Thread(() -> {
+            ByteArrayOutputStream stream = new ByteArrayOutputStream();
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream);
+            byte[] png = stream.toByteArray();
+            new Handler(Looper.getMainLooper()).post(() -> result.success(png));
+          }).start());
+          break;
+        }
+
         String styleUrl = mapLibreMap.getStyle() != null ? mapLibreMap.getStyle().getUri() : null;
         if (styleUrl == null) {
           result.error("STYLE_NOT_READY", "Map style is not loaded", null);
           break;
         }
-        Map<String, Object> snapshotArgs = (Map<String, Object>) call.arguments;
-        Integer width = snapshotArgs != null ? (Integer) snapshotArgs.get("width") : null;
-        Integer height = snapshotArgs != null ? (Integer) snapshotArgs.get("height") : null;
 
         int snapshotWidth = width != null ? width : mapView.getWidth();
         int snapshotHeight = height != null ? height : mapView.getHeight();

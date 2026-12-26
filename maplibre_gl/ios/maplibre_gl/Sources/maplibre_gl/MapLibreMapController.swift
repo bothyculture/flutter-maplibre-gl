@@ -1602,6 +1602,45 @@ class MapLibreMapController: NSObject, FlutterPlatformView, MLNMapViewDelegate, 
               )
             }
         case "map#takeSnapshot":
+            let args = methodCall.arguments as? [String: Any]
+            let width = args?["width"] as? Int
+            let height = args?["height"] as? Int
+
+            if width == nil && height == nil {
+                // No size given: capture the live map exactly as it is drawn,
+                // including the sources and layers added at runtime. An
+                // offscreen MLNMapSnapshotter renders only the style URL and
+                // leaves them out.
+                let bounds = mapView.bounds
+                var drawn = false
+                let image = UIGraphicsImageRenderer(bounds: bounds).image { _ in
+                    drawn = mapView.drawHierarchy(in: bounds, afterScreenUpdates: true)
+                }
+                guard drawn else {
+                    result(FlutterError(
+                        code: "SNAPSHOT_ERROR",
+                        message: "Failed to draw the map view",
+                        details: nil
+                    ))
+                    return
+                }
+                DispatchQueue.global(qos: .userInitiated).async {
+                    let png = image.pngData()
+                    DispatchQueue.main.async {
+                        guard let png = png else {
+                            result(FlutterError(
+                                code: "SNAPSHOT_ERROR",
+                                message: "Failed to encode the map snapshot",
+                                details: nil
+                            ))
+                            return
+                        }
+                        result(FlutterStandardTypedData(bytes: png))
+                    }
+                }
+                return
+            }
+
             guard let styleURL = mapView.styleURL else {
                 result(FlutterError(
                     code: "STYLE_NOT_READY",
@@ -1610,10 +1649,6 @@ class MapLibreMapController: NSObject, FlutterPlatformView, MLNMapViewDelegate, 
                 ))
                 return
             }
-
-            let args = methodCall.arguments as? [String: Any]
-            let width = args?["width"] as? Int
-            let height = args?["height"] as? Int
 
             let snapshotWidth = width ?? Int(mapView.bounds.width)
             let snapshotHeight = height ?? Int(mapView.bounds.height)

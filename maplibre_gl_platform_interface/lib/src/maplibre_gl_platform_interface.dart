@@ -499,10 +499,12 @@ abstract class MapLibrePlatform {
   /// Returns a [Uint8List] containing the PNG image data.
   /// Supported on all platforms (Android, iOS, Web).
   ///
-  /// If [width] and [height] are provided, the snapshot is rendered at that
+  /// If [width] or [height] is provided, the snapshot is rendered at that
   /// size (in logical pixels) using an offscreen renderer, preserving the
-  /// current camera position and style. When omitted the snapshot matches the
-  /// current map view size.
+  /// current camera position and style URL; sources and layers added at
+  /// runtime are not included on Android and iOS. When both are omitted the
+  /// live map view is captured exactly as drawn, runtime sources and layers
+  /// included.
   Future<Uint8List> takeSnapshot({int? width, int? height});
 
   /// Method to set style string
