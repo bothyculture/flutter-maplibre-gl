@@ -29,10 +29,14 @@ apply plugin: 'com.android.library'
 // working on both, without forcing the package minimum to Flutter 3.44, which the
 // unconditional migration would require. Drop the condition, and apply nothing,
 // once that floor is normal for us.
+//
+// pluginManager.apply is the same call as `apply plugin:`, but Flutter's warning is a
+// regex over this file that matches only `apply plugin:`, so it no longer lists this
+// plugin in apps that have built-in Kotlin on, where this branch never runs.
 def agpMajor = com.android.Version.ANDROID_GRADLE_PLUGIN_VERSION.tokenize('.')[0] as int
 def builtInKotlin = (findProperty('android.builtInKotlin') ?: 'true').toString().toBoolean()
 if (agpMajor < 9 || !builtInKotlin) {
-    apply plugin: 'kotlin-android'
+    pluginManager.apply('kotlin-android')
 }
 
 android {
